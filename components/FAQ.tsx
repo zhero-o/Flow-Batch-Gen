@@ -5,7 +5,7 @@ import { useState } from 'react'
 const FAQS = [
   {
     q: 'What is Flow Batch Gen?',
-    a: 'Flow Batch Gen is a free web tool that lets you generate multiple AI images at once using Google\'s Imagen 3 model on Google Flow. Instead of creating images one prompt at a time, you can queue dozens of prompts together, apply a consistent style across all of them, and download every result in a single ZIP file — saving hours of manual work.',
+    a: 'Flow Batch Gen is a free web tool that lets you generate multiple AI images at once using Google Flow\'s Nano Banana Pro model. Instead of creating images one prompt at a time, you can queue dozens of prompts together, apply a consistent style across all of them, and download every result in a single ZIP file — saving hours of manual work.',
   },
   {
     q: 'How do I connect my Google account?',
@@ -45,7 +45,7 @@ const FAQS = [
   },
   {
     q: 'What AI model powers the image generation?',
-    a: 'Flow Batch Gen uses Google\'s Imagen 3.5 model — the same state-of-the-art text-to-image model that powers Google Flow. It is one of the highest-quality image generation models currently available, producing photorealistic and artistic images from natural language prompts.',
+    a: 'Flow Batch Gen uses Google\'s Nano Banana Pro model — Google\'s latest and most capable image generation model, the same one that powers Google Flow. It produces highly detailed, photorealistic, and artistic images from natural language prompts, and supports reference image guidance for consistent subjects across a batch.',
   },
   {
     q: 'Is Flow Batch Gen free to use?',

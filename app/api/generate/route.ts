@@ -1,49 +1,53 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSession, generateImageFx, generateImageWithReferences } from '@/lib/google-api'
-import { normalizeCookie } from '@/lib/parse-cookie'
+import { getSession, generateImages } from '@/lib/google-api'
 
 interface Reference {
-  caption: string
+  caption:           string
   mediaGenerationId: string
-  category: string
+  category:          string
 }
 
 export async function POST(req: NextRequest) {
   const body = await req.json() as {
-    cookie?: string
-    prompt?: string
-    count?: number
-    aspectRatio?: string
-    seed?: number
-    references?: Reference[]
-    workflowId?: string
+    cookie?:            string
+    browserValidation?: string
+    projectId?:         string
+    prompt?:            string
+    count?:             number
+    aspectRatio?:       string
+    references?:        Reference[]
+    workflowId?:        string
   }
 
-  const { cookie: rawCookie, prompt, count, aspectRatio, seed, references, workflowId } = body
+  const {
+    cookie: rawCookie,
+    browserValidation = '',
+    projectId = '',
+    prompt,
+    count,
+    aspectRatio,
+    references,
+    workflowId,
+  } = body
 
   if (!rawCookie?.trim()) return NextResponse.json({ error: 'Cookie required' }, { status: 400 })
-  if (!prompt?.trim()) return NextResponse.json({ error: 'Prompt required' }, { status: 400 })
+  if (!prompt?.trim())    return NextResponse.json({ error: 'Prompt required' },  { status: 400 })
 
   try {
-    const cookie = normalizeCookie(rawCookie)
+    const cookie    = rawCookie.trim()
     const { token } = await getSession(cookie)
-    const ratio = aspectRatio ?? 'IMAGE_ASPECT_RATIO_LANDSCAPE'
-    const s = seed ?? 0
 
-    let rawImages
-    if (references && references.length > 0 && workflowId) {
-      rawImages = await generateImageWithReferences(token, prompt, ratio, workflowId, references, s)
-    } else {
-      rawImages = await generateImageFx(token, prompt, count ?? 4, ratio, s)
-    }
-
-    const images = rawImages.map((img) => ({
-      base64: img.encodedImage,
-      mediaGenerationId: img.mediaGenerationId,
-      seed: img.seed,
-      prompt: img.prompt,
-      aspectRatio: img.aspectRatio,
-    }))
+    const images = await generateImages({
+      token,
+      cookie,
+      browserValidation,
+      projectId,
+      prompt,
+      aspectRatio:  aspectRatio ?? '1:1',
+      count:        count ?? 4,
+      workflowId:   workflowId ?? undefined,
+      references:   references?.length ? references : undefined,
+    })
 
     return NextResponse.json({ images })
   } catch (err) {

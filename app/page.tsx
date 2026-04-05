@@ -13,62 +13,59 @@ import FAQ from '@/components/FAQ'
 
 import {
   BatchConfig,
+  FlowSession,
   GeneratedImage,
   PromptItem,
   PromptResult,
   ReferenceImage,
-  SessionUser,
 } from '@/lib/types'
 
 export default function Home() {
-  const [cookie, setCookie] = useState('')
-  const [sessionUser, setSessionUser] = useState<SessionUser | null>(null)
+  const [session, setSession]     = useState<FlowSession | null>(null)
   const [references, setReferences] = useState<ReferenceImage[]>([])
   const [workflowId, setWorkflowId] = useState<string | null>(null)
-  const [prompts, setPrompts] = useState<PromptItem[]>([{ id: crypto.randomUUID(), prompt: '' }])
-  const [config, setConfig] = useState<BatchConfig>({
+  const [prompts, setPrompts]     = useState<PromptItem[]>([{ id: crypto.randomUUID(), prompt: '' }])
+  const [config, setConfig]       = useState<BatchConfig>({
     aspectRatio: '16:9',
     count: 4,
     style: '',
   })
-  const [results, setResults] = useState<PromptResult[]>([])
+  const [results, setResults]         = useState<PromptResult[]>([])
   const [isGenerating, setIsGenerating] = useState(false)
   const cancelRef = useRef(false)
 
-  const readyRefs = references.filter((r) => r.status === 'ready')
+  const readyRefs    = references.filter((r) => r.status === 'ready')
   const hasReferences = readyRefs.length > 0
-  const validPrompts = prompts.filter((p) => p.prompt.trim())
+  const validPrompts  = prompts.filter((p) => p.prompt.trim())
 
-  const handleCookieSet = (c: string, user: SessionUser) => {
-    setCookie(c)
-    setSessionUser(user)
+  const handleCookieSet = (s: FlowSession) => {
+    setSession(s)
   }
 
   const handleCookieCleared = () => {
-    setCookie('')
-    setSessionUser(null)
+    setSession(null)
     setReferences([])
     setWorkflowId(null)
     setResults([])
   }
 
   const handleGenerate = async () => {
-    if (!validPrompts.length || !cookie) return
+    if (!validPrompts.length || !session) return
     cancelRef.current = false
     setIsGenerating(true)
 
     const initial: PromptResult[] = validPrompts.map((p) => ({
       promptId: p.id,
-      prompt: p.prompt,
-      status: 'pending',
-      images: [],
+      prompt:   p.prompt,
+      status:   'pending',
+      images:   [],
     }))
     setResults(initial)
 
     const refPayload = readyRefs.map((r) => ({
-      caption: r.caption!,
+      caption:           r.caption!,
       mediaGenerationId: r.mediaGenerationId!,
-      category: r.category,
+      category:          r.category,
     }))
 
     for (const item of validPrompts) {
@@ -84,15 +81,17 @@ export default function Home() {
           : item.prompt
 
         const res = await fetch('/api/generate', {
-          method: 'POST',
+          method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            cookie,
-            prompt: finalPrompt,
-            count: hasReferences ? 1 : config.count,
-            aspectRatio: config.aspectRatio,
-            references: refPayload.length > 0 ? refPayload : undefined,
-            workflowId: workflowId ?? undefined,
+            cookie:            session.cookie,
+            browserValidation: session.browserValidation,
+            projectId:         session.projectId,
+            prompt:            finalPrompt,
+            count:             hasReferences ? 1 : config.count,
+            aspectRatio:       config.aspectRatio,
+            references:        refPayload.length > 0 ? refPayload : undefined,
+            workflowId:        workflowId ?? undefined,
           }),
         })
 
@@ -155,8 +154,8 @@ export default function Home() {
   }
 
   const totalImages = results.reduce((sum, r) => sum + r.images.length, 0)
-  const doneCount = results.filter((r) => r.status === 'done').length
-  const canGenerate = !isGenerating && !!cookie && validPrompts.length > 0
+  const doneCount   = results.filter((r) => r.status === 'done').length
+  const canGenerate = !isGenerating && !!session && validPrompts.length > 0
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -171,10 +170,10 @@ export default function Home() {
           <span className="font-semibold text-gray-900 dark:text-gray-100">Flow Batch Gen</span>
         </div>
         <div className="flex items-center gap-2">
-          {sessionUser && (
+          {session?.user && (
             <>
               <div className="w-1.5 h-1.5 bg-green-400 rounded-full" />
-              <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">{sessionUser.email}</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">{session.user.email}</span>
             </>
           )}
           <ThemeToggle />
@@ -187,7 +186,7 @@ export default function Home() {
           Batch AI Image Generator for Google Flow
         </h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 max-w-xl mx-auto">
-          Generate dozens of AI images at once using Google&apos;s Imagen 3 model. Add your prompts, pick a style, and download everything in one click.
+          Generate dozens of AI images at once using Google Flow&apos;s Nano Banana Pro model. Add your prompts, pick a style, and download everything in one click.
         </p>
       </div>
 
@@ -197,7 +196,7 @@ export default function Home() {
         <aside className="w-full lg:w-72 xl:w-80 shrink-0 flex flex-col gap-4">
           <CookieInput onCookieSet={handleCookieSet} onCookieCleared={handleCookieCleared} />
           <ReferencePanel
-            cookie={cookie}
+            cookie={session?.cookie ?? ''}
             references={references}
             setReferences={setReferences}
             onWorkflowId={(id) => setWorkflowId(id)}
@@ -260,7 +259,7 @@ export default function Home() {
               </div>
               <p className="text-sm text-gray-400 dark:text-gray-500">Your generated images will appear here.</p>
               <p className="text-xs text-gray-300 dark:text-gray-600 mt-1">
-                {!cookie ? 'Connect your account to get started.' : 'Add prompts and hit Generate.'}
+                {!session ? 'Connect your account to get started.' : 'Add prompts and hit Generate.'}
               </p>
             </div>
           )}
@@ -275,7 +274,7 @@ export default function Home() {
       {/* ── Footer ──────────────────────────────────────────────────────── */}
       <footer className="border-t border-gray-100 dark:border-gray-800 py-6 text-center">
         <p className="text-xs text-gray-400 dark:text-gray-500">
-          Flow Batch Gen — Free batch AI image generation tool powered by Google Flow&apos;s Imagen 3 model.
+          Flow Batch Gen — Free batch AI image generation tool powered by Google Flow&apos;s Nano Banana Pro model.
         </p>
       </footer>
     </div>

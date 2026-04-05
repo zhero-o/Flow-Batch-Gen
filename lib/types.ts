@@ -46,3 +46,10 @@ export interface SessionUser {
   name: string
   email: string
 }
+
+export interface FlowSession {
+  cookie:            string
+  browserValidation: string   // x-browser-validation header from HAR
+  projectId:         string   // Flow project UUID from HAR
+  user:              SessionUser
+}
