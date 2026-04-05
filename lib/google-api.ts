@@ -16,7 +16,7 @@
 
 const LABS    = 'https://labs.google'
 const SANDBOX = 'https://aisandbox-pa.googleapis.com'
-const API_KEY = 'AIzaSyBtrm0o5ab1c-Ec8ZuLcGt3oJAA5VWt3pY'
+const API_KEY = process.env.GOOGLE_API_KEY ?? ''
 
 // ─── Aspect ratio ─────────────────────────────────────────────────────────────
 
